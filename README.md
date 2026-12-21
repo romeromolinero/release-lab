@@ -94,3 +94,5 @@ The bundled Apache Maven Wrapper template retains its upstream [license](labs/ma
 After deploying with Compose, run `bash scripts/observe.sh` for [Grafana](http://127.0.0.1:3000/) and [Prometheus alerts](http://127.0.0.1:9090/alerts). Local anonymous viewing only. See the [standby drill](README.es.md). Run `bash scripts/observe.sh stop` before shutting down the lab.
 
 The interface serves [Manrope](web/OFL.txt) locally under the SIL Open Font License. Counters and mean backend latency cover the gateway process lifetime. The latency is blank until the first request.
+
+[ADR 001 · Navigation and operator session lifetime (Spanish)](docs/adr/001-navigation.md)

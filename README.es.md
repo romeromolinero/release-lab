@@ -102,3 +102,5 @@ Se toma una muestra cada cinco segundos. Un cambio corto puede quedar entre mues
 Ejecuta `bash scripts/observe.sh stop` antes de retirar el laboratorio. Conserva los volúmenes y elimina solo los cuatro contenedores de monitorización.
 
 La interfaz sirve [Manrope](web/OFL.txt) desde el propio gateway bajo licencia SIL Open Font License. Los contadores y la latencia media del destino abarcan el tiempo desde el arranque del gateway. Sin peticiones, la latencia aparece como un guion.
+
+[ADR 001 · Navegación y sesión de operador](docs/adr/001-navigation.md)

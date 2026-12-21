@@ -23,7 +23,22 @@ def check(page, url, token):
     expect(page.locator("#result")).to_contain_text("bloqueado")
     expect(page.locator("#events li").first).to_contain_text("Bloqueo")
     assert page.request.get(url + "/live").json()["slot"] == "green"
+    # Return from Overview with the operator session still in memory.
+    page.click("#theme")
+    page.click('a[href="#summary-view"]')
+    expect(page.locator("h1")).to_have_text("Resumen")
+    page.click(".brand")
+    expect(page.locator("h1")).to_have_text("Despliegues")
+    expect(page.locator("html")).to_have_class("dark")
+    assert "theme=dark" in page.url and page.url.endswith("#deploy")
+    expect(page.locator("#accessText")).to_have_text("Cerrar sesión")
+    page.click(".langs [lang=es]")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click(".langs [lang=en]")
+    expect(page.locator("#accessText")).to_have_text("Cerrar sesión")
+    assert token not in page.url
     page.click("#rollback")
+    expect(page.locator("#authFields")).to_be_hidden()
     page.click("#confirm")
     expect(page.locator("#active")).to_have_text("Blue")
     expect(page.locator("#events li").first).to_contain_text("Reversión")
@@ -31,6 +46,8 @@ def check(page, url, token):
     assert not page.context.storage_state()["origins"]
     page.reload()
     expect(page.locator("#accessText")).to_have_text("Acceso de operador")
+    expect(page.locator("html")).to_have_class("dark")
+    page.click("#theme")
     expect(page.locator("#events li")).to_have_count(4)
     assert not page.input_value("#secret")
     assert token not in page.content()

@@ -5,7 +5,7 @@ const locale = t('es-ES', 'en-GB');
 const lang = t('es', 'en');
 document.documentElement.lang = lang;
 document.querySelector('.langs [lang="' + lang + '"]').setAttribute('aria-current', 'true');
-document.querySelector('.brand').href = '?lang=' + lang;
+
 if (en) {
   const translations = {
     "Release Lab · Despliegues": "Release Lab · Deployments",
@@ -279,6 +279,22 @@ $('menu').ariaLabel = t('Navegación','Navigation');
 function drawer(open) {
   $('drawer').hidden = !open;
   $('menu').setAttribute('aria-expanded', String(open));
+}
+// A fragment keeps the current document, including the operator key, alive.
+document.querySelector('.brand').addEventListener('click', () => {
+  drawer(false);
+  if (location.hash === '#deploy') window.scrollTo(0,0);
+});
+for (const link of document.querySelectorAll('.langs a')) {
+  link.addEventListener('click', event => {
+    if (link.lang === lang) {
+      event.preventDefault();
+      return;
+    }
+    if (key && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        !confirm(t('Cambiar de idioma cerrará la sesión de operador. ¿Continuar?',
+                   'Switching languages will sign you out. Continue?'))) event.preventDefault();
+  });
 }
 $('menu').onclick = () => drawer($('drawer').hidden);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
