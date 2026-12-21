@@ -9,7 +9,15 @@ This is a local learning environment for one trusted operator. Keep it on loopba
 | Redirecting probes | The request can name only three compiled-in targets. No shell, Docker socket or arbitrary URL input. Timeout and response identity checks | A compromised internal service could spoof its expected response |
 | Conflicting changes | Mandatory revision, a single writer and immutable routing snapshots | A second gateway would require a shared transactional store |
 | Host exposure | Compose binds the gateway to loopback. Workers share an internal network. Non-root UID, read-only root, dropped capabilities, no new privileges, bounded memory and process count | Local process mode has separate loopback ports and lacks container isolation |
-| CI dependency risk | Read-only workflow permissions, no persisted checkout credentials, actions pinned by commit, Dependabot, SPDX SBOM and rejection of fixable critical findings | Base image tags can move. Scanner data can be stale. Findings without fixes and lower severities require review |
+| CI dependency risk | Read-only workflow permissions, no persisted checkout credentials, actions pinned by commit, base images pinned by digest, Dependabot, SPDX SBOM and a gate for fixable High and Critical findings | OS package repositories and scanner data change over time. Findings without fixes and lower severities require review |
+
+## A green build still had packages to patch
+
+The [first successful container job](https://github.com/romeromolinero/release-lab/actions/runs/50698545297/job/156442236095) passed its Critical threshold. Reading the table showed 17 matches with fixes available across five Ubuntu packages, including curl and wget. Thirteen were rated Medium and four Low. The count is per package and finding, so a shared advisory can appear more than once.
+
+The [Dockerfile](Dockerfile) now starts from the same Temurin digests used for that run and applies Ubuntu updates in the runtime stage. CI builds without the layer cache, generates an SPDX inventory with Syft and scans the image with Grype before bringing up Compose. Fixable High or Critical findings stop the deployment. Compare the table in the [latest run](https://github.com/romeromolinero/release-lab/actions/workflows/checks.yml) with the baseline. A difference may also reflect changes in the vulnerability database.
+
+The scan uses `--only-fixed`. Review the complete report separately when deciding whether to adopt a base image. If Grype is installed locally, run `grype release-lab:local` after building to include advisories without a published fix. Review the Temurin digests when new Java patches ship. Updating Ubuntu packages alone does not update the JRE.
 
 ## Verify the controls
 

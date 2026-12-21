@@ -52,6 +52,10 @@ Para detenerlo, usa `docker compose down` o Ctrl+C. Cada modo mantiene su propio
 
 El panel cambia el tráfico entre instancias predefinidas. Los tres servicios usan la misma imagen con distintos roles y respuestas. El laboratorio se limita a este entorno local. No administra clústeres ni crea infraestructura en la nube.
 
+## Por qué cambió la imagen
+
+La primera ejecución con contenedores terminó en verde. Al revisar el detalle de Grype aparecieron 17 coincidencias con parche disponible en cinco paquetes. [Qué dejaba pasar el umbral inicial y cómo comprobar la imagen](SECURITY.md#a-green-build-still-had-packages-to-patch).
+
 ## Validación
 
 ```bash

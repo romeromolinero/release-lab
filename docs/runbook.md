@@ -50,6 +50,10 @@ Abre dos pestañas con el mismo estado. En ambas inicia la promoción de la vers
 - Para rotar un token que se haya compartido por error en Compose, detén el gateway, ejecuta `docker compose run --rm --no-deps --entrypoint rm gateway -f /data/operator.token` y vuelve a arrancar con `docker compose up -d --wait`. En modo local, detén el proceso, retira solo `.lab/operator.token` y arranca de nuevo. El anterior deja de funcionar tras el arranque.
 - Si el registro es ilegible, conserva una copia privada antes de intervenir. Revisa permisos y espacio disponible. El proceso rechaza un registro inconsistente en el arranque.
 
+## Comprobar la imagen
+
+Para comparar con la CI, ejecuta `docker compose build --no-cache gateway`. La compilación aplica las actualizaciones disponibles de Ubuntu. Si tienes Grype instalado, ejecuta `grype release-lab:local --only-fixed --fail-on high` y revisa también `grype release-lab:local` para incluir los avisos sin parche. Compara los paquetes y la fecha de la base de datos. Consulta [el primer informe y las decisiones tomadas](../SECURITY.md#a-green-build-still-had-packages-to-patch).
+
 ## Browser check
 
 En Linux con Python 3.11+ y JDK 21, prepara una instalación desechable de Playwright. La descarga necesita conexión y las bibliotecas de Chromium.

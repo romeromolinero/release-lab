@@ -52,6 +52,10 @@ Stop with `docker compose down` or Ctrl+C. Both modes persist their own routing 
 
 This lab demonstrates a **traffic cutover** between predefined service instances. The dashboard cannot install arbitrary software. It does not manage a cluster, publish images or provision cloud resources. Each worker uses the same small Java runtime with a different role and a fixed response contract.
 
+## Why the image build changed
+
+The first container run passed, but the scan listed 17 package findings with fixes available. [What the original threshold missed and how to check the image](SECURITY.md#a-green-build-still-had-packages-to-patch).
+
 ## Verify independently
 
 ```bash
