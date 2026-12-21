@@ -95,6 +95,9 @@ jobs:
           name: incident
           path: build/incident/*.png
           retention-days: 7
+      - name: Diagnose failed log collection
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.observe.yaml logs --tail 25 loki alloy
       - name: Discard this runner's temporary environment
         if: always()
         run: docker compose -f compose.yaml -f compose.observe.yaml down --volumes --remove-orphans
