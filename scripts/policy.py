@@ -28,8 +28,9 @@ def verify(config):
             require(len(ports) == 1 and ports[0]["host_ip"] == "127.0.0.1"
                     and str(ports[0]["published"]) == "8080" and ports[0]["target"] == 8080,
                     "Expose only localhost:8080")
-            require(len(volumes) == 1 and volumes[0]["type"] == "volume" and volumes[0]["target"] == "/data"
-                    and volumes[0]["source"] == "routing", "Only the routing volume is allowed")
+            require(len(volumes) == 2 and {(v["type"], v["source"], v["target"]) for v in volumes}
+                    == {("volume", "routing", "/data"), ("volume", "audit", "/audit")},
+                    "Keep credentials separate from audit events")
         else:
             require(not ports and not volumes, f"{name}: unexpected worker port or mount")
             require(set(service["networks"]) == {"backplane"}, f"{name}: network isolation")

@@ -10,3 +10,9 @@ datasources:
     jsonData:
       timeInterval: 5s
       httpMethod: POST
+  - name: Loki
+    uid: lab-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false

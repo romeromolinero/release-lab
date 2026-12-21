@@ -9,7 +9,7 @@ RUN apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update \
  && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-RUN mkdir /data && touch /data/.init && chown -R 10001:10001 /data && chmod 700 /data
+RUN mkdir /audit && touch /audit/.init && chown -R 10001:10001 /audit && mkdir /data && touch /data/.init && chown -R 10001:10001 /data && chmod 700 /data
 COPY --from=compiler /workspace/classes/ classes/
 COPY web/index.html web/app.css web/app.js web/
 USER 10001:10001

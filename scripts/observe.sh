@@ -3,13 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 compose=(docker compose -f compose.yaml -f compose.observe.yaml)
 case "${1:-start}" in
-  stop) "${compose[@]}" rm -sf prometheus grafana; exit ;;
+  stop) "${compose[@]}" rm -sf prometheus grafana loki alloy; exit ;;
   start)
     curl -fsS http://127.0.0.1:8080/metrics | grep 'release_lab_slot_ready{' >/dev/null || {
       echo 'Run bash scripts/deploy.sh first.' >&2
       exit 1
     }
-    "${compose[@]}" up -d --no-deps prometheus grafana ;;
+    "${compose[@]}" up -d --no-deps prometheus grafana loki alloy ;;
   *) echo 'Usage: bash scripts/observe.sh [start|stop]' >&2; exit 2 ;;
 esac
 for attempt in {1..60}; do
@@ -23,5 +23,5 @@ for attempt in {1..60}; do
   sleep 2
 done
 "${compose[@]}" ps -a
-echo 'Check monitoring logs with docker compose -f compose.yaml -f compose.observe.yaml logs --tail 30 prometheus grafana' >&2
+echo 'Check monitoring logs with docker compose -f compose.yaml -f compose.observe.yaml logs --tail 30 prometheus grafana loki alloy' >&2
 exit 1

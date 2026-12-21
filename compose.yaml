@@ -27,7 +27,7 @@ services:
     <<: *runtime
     build: .
     ports: ["127.0.0.1:8080:8080"]
-    volumes: ["routing:/data"]
+    volumes: ["routing:/data", "audit:/audit"]
     networks: [edge, backplane]
     depends_on:
       blue: {condition: service_healthy}
@@ -36,6 +36,7 @@ services:
 
 volumes:
   routing:
+  audit:
 
 networks:
   edge:

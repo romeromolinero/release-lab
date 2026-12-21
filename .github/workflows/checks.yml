@@ -85,6 +85,16 @@ jobs:
           retention-days: 7
       - name: Verify the Grafana dashboard and Prometheus data source
         run: bash scripts/observe.sh
+      - name: Rehearse a blocked rollback and capture the incident
+        run: |
+          python3 -m venv "$RUNNER_TEMP/capture"
+          "$RUNNER_TEMP/capture/bin/pip" install playwright==1.56.0
+          "$RUNNER_TEMP/capture/bin/python" scripts/incident.py --compose
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: incident
+          path: build/incident/*.png
+          retention-days: 7
       - name: Discard this runner's temporary environment
         if: always()
         run: docker compose -f compose.yaml -f compose.observe.yaml down --volumes --remove-orphans

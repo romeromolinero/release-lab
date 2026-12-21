@@ -87,12 +87,34 @@ final class Ledger {
         if (target == null) return new Result(409, "no_previous_release", before);
         if (target == before.active) return new Result(409, "already_active", before);
 
-        boolean pass = target.request("/readyz").ready() && target.request("/version").ready();
+        boolean ready = target.request("/readyz").ready();
+        boolean pass = ready && target.request("/version").ready();
         long revision = pass ? Math.incrementExact(before.revision) : before.revision;
         Action action = !pass ? Action.BLOCKED : rollback ? Action.ROLLBACK : Action.PROMOTE;
         var event = new Event(Instant.now(), action, target, revision);
         var events = Stream.concat(Stream.of(event), before.events.stream()).limit(50).toList();
         store(new Snapshot(revision, pass ? target : before.active, pass ? before.active : before.previous, events));
+        if ("compose".equals(System.getenv("LAB_NETWORK"))) {
+            audit(event, rollback, pass ? "switched" : ready ? "version_failed" : "readiness_failed");
+        }
         return new Result(pass ? 200 : 503, pass ? "switched" : "gate_failed", current);
+    }
+
+    // Only controlled fields, after the route has been persisted.
+    private void audit(Event event, boolean rollback, String reason) {
+        Path log = Path.of("/audit/changes.jsonl");
+        String line = """
+                {"at":"%s","action":"%s","target":"%s","active":"%s","revision":%d,"reason":"%s"}
+                """.formatted(event.at(), rollback ? "rollback" : "promote", event.target(),
+                        current.active(), current.revision(), reason);
+        try {
+            if (Files.exists(log) && Files.size(log) >= 1_048_576) {
+                Files.move(log, log.resolveSibling("changes.previous"), StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.writeString(log, line, java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException error) {
+            System.err.println("Could not append audit event. Inspect the routing ledger.");
+        }
     }
 }

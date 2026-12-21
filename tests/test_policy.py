@@ -11,7 +11,7 @@ class PolicyTests(unittest.TestCase):
                                   cap_drop=["ALL"], security_opt=["no-new-privileges:true"],
                                   networks={"backplane": None})
         services["gateway"].update(ports=[dict(host_ip="127.0.0.1", published="8080", target=8080)],
-                                   volumes=[dict(type="volume", source="routing", target="/data")])
+                                   volumes=[dict(type="volume", source="routing", target="/data"), dict(type="volume", source="audit", target="/audit")])
         self.config = dict(services=services, networks={"backplane":{"internal":True}})
         self.services = services
 
