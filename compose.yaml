@@ -1,0 +1,43 @@
+x-runtime: &runtime
+  image: release-lab:local
+  pull_policy: never
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+  pids_limit: 128
+  mem_limit: 320m
+  networks: [backplane]
+  environment:
+    LAB_BIND: 0.0.0.0
+    LAB_NETWORK: compose
+
+services:
+  blue:
+    <<: *runtime
+    command: ["lab.Slot", "blue", "8080"]
+  green:
+    <<: *runtime
+    command: ["lab.Slot", "green", "8080"]
+  preview:
+    <<: *runtime
+    command: ["lab.Slot", "preview", "8080"]
+  gateway:
+    <<: *runtime
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["routing:/data"]
+    networks: [edge, backplane]
+    depends_on:
+      blue: {condition: service_healthy}
+      green: {condition: service_healthy}
+      preview: {condition: service_healthy}
+
+volumes:
+  routing:
+
+networks:
+  edge:
+  backplane:
+    internal: true

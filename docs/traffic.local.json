@@ -1,0 +1,23 @@
+{
+  "method": "one HTTP reader, 50 ms pause between requests, local loopback",
+  "scope": "sample only, not a service-level guarantee",
+  "observations": [
+    {
+      "revision": 0,
+      "slot": "blue",
+      "matched": 13
+    },
+    {
+      "revision": 1,
+      "slot": "green",
+      "matched": 25
+    },
+    {
+      "revision": 2,
+      "slot": "blue",
+      "matched": 11
+    }
+  ],
+  "failed_or_inconsistent": 0,
+  "requests": 49
+}

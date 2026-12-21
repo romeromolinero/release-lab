@@ -1,0 +1,64 @@
+# Release Lab
+
+[**Álvaro Romero Molinero**](https://github.com/romeromolinero) · [![Release checks](https://github.com/romeromolinero/release-lab/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/romeromolinero/release-lab/actions/workflows/checks.yml)
+
+[English](README.md) · [Diseño](docs/design.md) · [Seguridad](SECURITY.md) · [Vista móvil](docs/mobile.png) · [Flujo de CI](.github/workflows/checks.yml)
+
+En los despliegues de servicios Java hay una pregunta que me interesa especialmente. **¿Qué haces si necesitas volver atrás y la versión anterior también está fallando?**
+
+En este laboratorio puedes probarlo. Pasa el tráfico de Blue a Green, detén Blue e intenta revertir. El gateway comprueba Blue antes de cambiar la ruta. Si falla la comprobación, Green sigue respondiendo. Puedes verlo en el panel o seguir las peticiones a `/live` desde otra terminal. [Reproducir el fallo paso a paso](docs/runbook.md).
+
+![Panel tras promover Green, bloquear Preview y volver a Blue](docs/dashboard.png)
+
+## Un resultado que puedes repetir
+
+En una ejecución local con cuatro procesos Java, un cliente hizo **49 peticiones** a `/live`. Respondió Blue en 13, Green en 25 y Blue en las 11 restantes tras la reversión. Las 49 respuestas coincidieron con el destino esperado para su revisión. La promoción de Preview devolvió 503 y conservó la ruta de Green.
+
+[Datos de esa ejecución](docs/traffic.local.json) · [Script de medida](scripts/traffic.py). La cantidad de peticiones depende de los tiempos del equipo. Esta muestra acotada no permite garantizar disponibilidad continua.
+
+## Puesta en marcha
+
+```bash
+git clone https://github.com/romeromolinero/release-lab.git
+cd release-lab
+```
+
+Abre una terminal en la raíz del proyecto en Linux o WSL2. Elige un modo.
+
+| Modo | Requisitos | Arranque | Consultar el token local |
+| --- | --- | --- | --- |
+| Contenedores | Docker, Compose v2 con `--wait`, Bash, Python 3.11+ y curl | `bash scripts/deploy.sh` | `docker compose exec -T gateway cat /data/operator.token` |
+| Procesos | JDK 21 y Python 3.11+ | `python3 scripts/local.py` | `cat .lab/operator.token` en otra terminal |
+
+Abre [127.0.0.1:8080](http://127.0.0.1:8080). Mantén el token fuera de capturas y mensajes. El modo local usa los puertos 8080 a 8083. Con Compose solo se publica el 8080 en la interfaz local.
+
+1. Pulsa **GET /live**. En el primer arranque verás `{"slot":"blue","version":"1.0.0"}`.
+2. Pulsa **Promover** en Green, introduce el token y confirma. Recarga `/live` y comprueba la respuesta de Green.
+3. Pulsa **Probar bloqueo** en Preview. El proceso está vivo y devuelve 503 en su sonda de disponibilidad. Comprueba que se conserva la revisión.
+4. Pulsa **Revertir**. El servicio anterior vuelve a pasar las comprobaciones antes de recibir peticiones.
+5. Ejecuta `python3 scripts/traffic.py --compose` para repetir el ejercicio con un lector HTTP en paralelo. Para el modo de procesos en el puerto predeterminado usa `--local`. El ejercicio cambia la ruta dos veces, recupera el destino inicial si termina bien y conserva el historial.
+
+Para detenerlo, usa `docker compose down` o Ctrl+C. Cada modo mantiene su propio estado y token entre arranques. [Guía de incidencias](docs/runbook.md).
+
+## Dónde está cada decisión
+
+| Pregunta | Código | Prueba |
+| --- | --- | --- |
+| ¿Qué ocurre si dos pestañas confirman a la vez? | [Control de revisión y escritura sincronizada](src/lab/Ledger.java) | [Dos peticiones concurrentes](tests/test_release.py) obtienen un 200 y un 412 |
+| ¿Y si falla el disco? | [Escritura temporal y sustitución atómica](src/lab/Ledger.java) | Una prueba provoca el fallo de guardado y verifica la ruta activa |
+| ¿Puede el operador elegir cualquier URL? | [Destinos cerrados](src/lab/Slot.java) y [rutas explícitas](src/lab/Gateway.java) | Se comprueban credenciales, métodos y destino |
+| ¿Y si un cambio publica un servicio interno? | [Política de Compose](scripts/policy.py) | [Pruebas de configuración](tests/test_policy.py) rechazan puertos, montajes y privilegios indebidos |
+| ¿Cómo se comprueba la entrega? | [GitHub Actions](.github/workflows/checks.yml) | Pruebas, construcción de imagen, inventario de componentes, escaneo y despliegue efímero en el runner |
+
+El panel cambia el tráfico entre instancias predefinidas. Los tres servicios usan la misma imagen con distintos roles y respuestas. El laboratorio se limita a este entorno local. No administra clústeres ni crea infraestructura en la nube.
+
+## Validación
+
+```bash
+python3 -m unittest discover -s tests -v
+bash labs/maven-wrapper/reproduce.sh
+```
+
+La primera orden compila Java y prueba el comportamiento HTTP, la recuperación y las políticas de los contenedores. La segunda reproduce, sin Internet, un [fallo independiente de Maven Wrapper](labs/maven-wrapper/README.es.md). La prueba opcional del navegador está en la [guía de operación](docs/runbook.md#browser-check).
+
+La plantilla de Apache incluida en el experimento mantiene su [licencia](labs/maven-wrapper/vendor/apache-maven-wrapper/LICENSE) y [aviso](labs/maven-wrapper/vendor/apache-maven-wrapper/NOTICE) originales.

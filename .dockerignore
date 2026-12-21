@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!src/
+!src/lab/
+!src/lab/*.java
+!web/
+!web/index.html
+!web/app.css
+!web/app.js
