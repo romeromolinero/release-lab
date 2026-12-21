@@ -24,3 +24,9 @@ The scan uses `--only-fixed`. Review the complete report separately when decidin
 Run `python3 -m unittest discover -s tests -v`. Inspect [HTTP failure cases](tests/test_release.py) and [policy regressions](tests/test_policy.py). To check the actual Compose configuration without starting containers, use a Bash shell with `set -o pipefail` and run `docker compose config --format json | python3 scripts/policy.py`.
 
 This validator checks a deliberately narrow set of properties for this repository. A passing result is not a general container security assessment. The [runbook](docs/runbook.md) covers token rotation. Keep logs, credentials and sensitive incident details out of public issues.
+
+## Monitoring boundaries
+
+The gateway writes six controlled fields after a routing decision in Compose. The collector reads only the audit volume, mounted read-only. It has neither the routing volume nor the Docker socket. No raw request headers, tokens or user-provided URLs enter these events. A write failure can leave gaps. This is diagnostic telemetry, not a tamper-proof audit trail.
+
+The gateway rotates the current file at approximately 1 MiB and retains one previous file. Alloy positions and Loki data are temporary. Restarting collectors can replay entries or leave gaps. Query the current route before acting on a log. The monitoring containers have separate version tags and are outside the Java image scan. Loki and Alloy publish no host ports. Local anonymous Grafana readers can inspect operational metadata. Keep the stack on a trusted workstation.

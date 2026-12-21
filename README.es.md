@@ -6,9 +6,19 @@
 
 En los despliegues de servicios Java hay una pregunta que me interesa especialmente. **¿Qué haces si necesitas volver atrás y la versión anterior también está fallando?**
 
-En este laboratorio puedes probarlo. Pasa el tráfico de Blue a Green, detén Blue e intenta revertir. El gateway comprueba Blue antes de cambiar la ruta. Si falla la comprobación, Green sigue respondiendo. Puedes verlo en el panel o seguir las peticiones a `/live` desde otra terminal. [Reproducir el fallo paso a paso](docs/runbook.md).
+En este laboratorio puedes probarlo. Pasa el tráfico a Green y vuelve a Blue. Detén Green e intenta revertir. El gateway comprueba Green antes de cambiar la ruta. Si falla la comprobación, Blue sigue respondiendo. Puedes verlo en el panel o seguir las peticiones a `/live` desde otra terminal. [Reproducir el fallo paso a paso](docs/incident.md).
 
-![Panel tras promover Green, bloquear Preview y volver a Blue](docs/dashboard.png)
+### Una incidencia, dos vistas
+
+![Blue sigue activo en la revisión 2 tras bloquear la reversión a Green](docs/route.png)
+
+**¿Por qué aparece Green disponible si la reversión falló?** El navegador toma la captura después de recuperar Green. El historial conserva el rechazo y Blue sigue activo en la revisión 2.
+
+![Grafana muestra la caída del destino de reserva, el rechazo y los registros](docs/incident.png)
+
+**¿Cómo se comprueba?** Sigue la fila de Green, el contador de reversiones y el registro inferior. Prometheus muestrea la disponibilidad. Alloy envía a Loki la decisión del gateway. Las dos capturas proceden del mismo [ensayo automatizado](scripts/incident.py).
+
+[Reproducir la incidencia](docs/incident.md) · [Consultar la decisión en Java](src/lab/Ledger.java) · [Revisar el aislamiento de los registros](SECURITY.md#monitoring-boundaries)
 
 ## Un resultado que puedes repetir
 
@@ -69,7 +79,7 @@ La plantilla de Apache incluida en el experimento mantiene su [licencia](labs/ma
 
 ## ¿Puedo volver a la versión anterior?
 
-Tras el despliegue en Compose, ejecuta `bash scripts/observe.sh`. Abre [Grafana](http://127.0.0.1:3000/) y las [alertas locales](http://127.0.0.1:9090/alerts). Solo para una máquina de confianza. Grafana permite lectura anónima. Los puertos se enlazan a la interfaz local. Las dos imágenes auxiliares quedan fuera del escaneo de la imagen Java.
+Tras el despliegue en Compose, ejecuta `bash scripts/observe.sh`. Abre [Grafana](http://127.0.0.1:3000/) y las [alertas locales](http://127.0.0.1:9090/alerts). Solo para una máquina de confianza. Grafana permite lectura anónima. Los puertos se enlazan a la interfaz local. Las cuatro imágenes auxiliares quedan fuera del escaneo de la imagen Java.
 
 1. Ejecuta `python3 scripts/traffic.py --compose`. Comprueba qué destino quedó activo y cuál figura en **Revertir**.
 2. Detén solo el destino anterior como en el [ejercicio 2](docs/runbook.md#ejercicio-2--el-destino-de-la-reversión-está-caído). Espera unos 25 segundos. Busca **StandbyUnavailable** en Prometheus.
@@ -77,4 +87,4 @@ Tras el despliegue en Compose, ejecuta `bash scripts/observe.sh`. Abre [Grafana]
 
 Se toma una muestra cada cinco segundos. Un cambio corto puede quedar entre muestras. La latencia mide el viaje del gateway al destino y vuelta. El p95 es una estimación del último minuto. Preview falla a propósito. Las alertas se evalúan localmente, sin enviar avisos externos.
 
-Ejecuta `bash scripts/observe.sh stop` antes de retirar el laboratorio. Conserva los volúmenes y elimina solo los dos contenedores de monitorización.
+Ejecuta `bash scripts/observe.sh stop` antes de retirar el laboratorio. Conserva los volúmenes y elimina solo los cuatro contenedores de monitorización.

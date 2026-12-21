@@ -6,9 +6,19 @@
 
 **What if the version you're rolling back to is also unhealthy?** That's the case I wanted to test here after working on Java services and deployment pipelines.
 
-Switch traffic from Blue to Green, stop Blue and try to roll back. The Java 21 gateway checks Blue before changing the route. If that check fails, Green keeps serving requests. Watch the dashboard or follow `/live` in a second terminal. [Try the failure drill](docs/runbook.md).
+Switch traffic to Green and back to Blue. Stop Green and try to roll back. The Java 21 gateway checks Green before changing the route. If that check fails, Blue keeps serving requests. Watch the dashboard or follow `/live` in a second terminal. [Try the failure drill](docs/incident.md).
 
-![Release Lab dashboard showing Blue restored after a rejected Preview and a Green promotion](docs/dashboard.png)
+### One incident, two views
+
+![Release Lab showing the rejected rollback to Green and the unchanged Blue route](docs/route.png)
+
+**What happened?** Blue is serving traffic at revision 2. A rollback to Green failed its readiness check. Green has recovered by the time the browser takes this screenshot. The rejected attempt remains in the activity feed.
+
+![Grafana with the standby outage, blocked rollback, traffic and gateway log](docs/incident.png)
+
+**How do we know?** Follow the gap in Green's readiness, the rollback counter and the log at the bottom. Prometheus samples the current state. Alloy forwards the gateway's decision to Loki. Both screenshots come from the same [automated drill](scripts/incident.py).
+
+[Replay the incident in Spanish](docs/incident.md) · [Inspect the Java decision](src/lab/Ledger.java) · [Review the monitoring boundaries](SECURITY.md#monitoring-boundaries)
 
 ## One observed run
 
