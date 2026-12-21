@@ -45,6 +45,29 @@ class ReleaseTests(unittest.TestCase):
     def state(self):
         return self.call("/api/state")[1]
 
+    def metrics(self):
+        status, body, headers = self.call("/metrics")
+        self.assertEqual(status, 200)
+        self.assertIn("text/plain; version=0.0.4", headers["Content-Type"])
+        return {key: float(value) for key, value in
+                (line.split() for line in body.splitlines() if not line.startswith("#"))}
+
+    def test_metrics_keep_probe_traffic_separate(self):
+        active = self.state()["active"]
+        start = self.metrics()
+        self.assertEqual(start[f'release_lab_active{{slot="{active}"}}'], 1)
+        self.assertEqual(start['release_lab_slot_ready{slot="preview"}'], 0)
+        self.assertEqual(sum(v for k, v in start.items() if k.startswith("release_lab_active{")), 1)
+        self.assertEqual(self.call("/live")[0], 200)
+        end = self.metrics()
+        total = start["release_lab_live_requests_total"] + 1
+        self.assertEqual(end["release_lab_live_requests_total"], total)
+        self.assertEqual(end["release_lab_live_duration_seconds_count"], total)
+        self.assertGreater(end["release_lab_live_duration_seconds_sum"], start["release_lab_live_duration_seconds_sum"])
+        buckets = [v for k, v in end.items() if k.startswith("release_lab_live_duration_seconds_bucket{")]
+        self.assertEqual(buckets, sorted(buckets))
+        self.assertEqual(end['release_lab_live_duration_seconds_bucket{le="+Inf"}'], total)
+
     def post(self, action, revision):
         return self.call("/api/" + action, method="POST", token=self.token, revision=revision)
 
@@ -110,7 +133,10 @@ class ReleaseTests(unittest.TestCase):
 
     def test_blocked_preview_preserves_active_previous_revision(self):
         before = self.state()
+        blocked = 'release_lab_blocked_changes_total{action="promote"}'
+        count = self.metrics()[blocked]
         self.assertEqual(self.post("promote/preview", before["revision"])[0], 503)
+        self.assertEqual(self.metrics()[blocked], count + 1)
         after = self.state()
         for field in ("active", "revision", "previous"):
             self.assertEqual(before[field], after[field])
@@ -162,16 +188,27 @@ class ReleaseTests(unittest.TestCase):
         _, body, _ = self.post("promote/" + target, before["revision"])
         stop(self.lab.children[before["active"]])
         try:
+            metrics = self.metrics()
+            self.assertEqual(metrics['release_lab_slot_ready{slot="%s"}' % before["active"]], 0)
             self.assertEqual(self.post("rollback", body["revision"])[0], 503)
             self.assertEqual(self.call("/live")[1]["slot"], target)
+            end = self.metrics()
+            blocked = 'release_lab_blocked_changes_total{action="rollback"}'
+            self.assertEqual(end[blocked], metrics[blocked] + 1)
+            for name in ("release_lab_revision", "release_lab_live_failures_total",
+                         'release_lab_blocked_changes_total{action="promote"}'):
+                self.assertEqual(end[name], metrics[name])
         finally:
             self.lab.start(before["active"])
+        self.assertEqual(self.metrics()['release_lab_slot_ready{slot="%s"}' % before["active"]], 1)
 
     def test_active_outage_and_recovery(self):
         active = self.state()["active"]
+        failures = self.metrics()["release_lab_live_failures_total"]
         stop(self.lab.children[active])
         try:
             self.assertEqual(self.call("/live")[0], 503)
+            self.assertEqual(self.metrics()["release_lab_live_failures_total"], failures + 1)
             self.assertEqual(self.call("/healthz")[0], 200)
         finally:
             self.lab.start(active)

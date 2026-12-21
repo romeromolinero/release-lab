@@ -10,17 +10,15 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 public final class Gateway {
     private final Ledger ledger;
     private final byte[] authorization;
-    private final LongAdder liveRequests = new LongAdder();
-    private final LongAdder unavailable = new LongAdder();
-    private final LongAdder denied = new LongAdder();
+    private final Metrics metrics = new Metrics();
 
     Gateway(Path dir) throws IOException {
         Files.createDirectories(dir);
@@ -44,19 +42,23 @@ public final class Gateway {
                 && MessageDigest.isEqual(authorization, headers.getFirst().getBytes(StandardCharsets.UTF_8));
     }
 
-    private void state(HttpExchange x) throws IOException {
+    private List<Slot.Probe> probes() {
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var futures = Arrays.stream(Slot.values())
                     .map(slot -> CompletableFuture.supplyAsync(() -> slot.request("/readyz"), pool)).toList();
-            String slots = futures.stream().map(f -> f.join().json()).collect(Collectors.joining(","));
-            var snapshot = ledger.read();
-            Servers.json(x, 200, "{" + snapshot.json() + ",\"slots\":[" + slots + "]}");
+            return futures.stream().map(CompletableFuture::join).toList();
         }
+    }
+
+    private void state(HttpExchange x) throws IOException {
+        String slots = probes().stream().map(Slot.Probe::json).collect(Collectors.joining(","));
+        var snapshot = ledger.read();
+        Servers.json(x, 200, "{" + snapshot.json() + ",\"slots\":[" + slots + "]}");
     }
 
     private void change(HttpExchange x, String path) throws IOException {
         if (!authorized(x)) {
-            denied.increment();
+            metrics.unauthorized();
             x.getResponseHeaders().set("WWW-Authenticate", "Bearer");
             Servers.error(x, 401, "operator_required");
             return;
@@ -77,6 +79,7 @@ public final class Gateway {
             Servers.error(x, 500, "storage_failure");
             return;
         }
+        if (result.status() == 503) metrics.blocked(target == null);
         var route = result.snapshot();
         Servers.json(x, result.status(), """
                 {"outcome":"%s","active":"%s","revision":%d}"""
@@ -85,14 +88,12 @@ public final class Gateway {
 
     private void live(HttpExchange x) throws IOException {
         var snapshot = ledger.read();
-        liveRequests.increment();
+        long start = System.nanoTime();
         var result = snapshot.active().request("/version");
+        metrics.live(System.nanoTime() - start, result.ready());
         x.getResponseHeaders().set("X-Route-Revision", Long.toString(snapshot.revision()));
         if (result.ready()) Servers.json(x, 200, result.body());
-        else {
-            unavailable.increment();
-            Servers.error(x, 503, "active_unavailable");
-        }
+        else Servers.error(x, 503, "active_unavailable");
     }
 
     private void handle(HttpExchange x) throws IOException {
@@ -117,16 +118,10 @@ public final class Gateway {
                 case "/api/access" -> Servers.json(x, 200, "{\"operator\":" + authorized(x) + "}");
                 case "/live" -> live(x);
                 case "/healthz" -> Servers.json(x, 200, "{\"alive\":true}");
-                case "/metrics" -> Servers.send(x, 200, "text/plain", """
-                        # TYPE release_lab_revision gauge
-                        release_lab_revision %d
-                        # TYPE release_lab_live_requests_total counter
-                        release_lab_live_requests_total %d
-                        # TYPE release_lab_live_failures_total counter
-                        release_lab_live_failures_total %d
-                        # TYPE release_lab_unauthorized_writes_total counter
-                        release_lab_unauthorized_writes_total %d
-                        """.formatted(ledger.read().revision(), liveRequests.sum(), unavailable.sum(), denied.sum()));
+                case "/metrics" -> {
+                    var current = probes();
+                    Servers.send(x, 200, "text/plain; version=0.0.4", metrics.render(ledger.read(), current));
+                }
                 default -> Servers.error(x, 404, "not_found");
             }
         }

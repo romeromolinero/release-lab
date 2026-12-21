@@ -66,3 +66,7 @@ bash labs/maven-wrapper/reproduce.sh
 The first command builds the Java code with warnings treated as errors, exercises real HTTP services on temporary state and tests the policy rules. The second runs a separate [offline Maven Wrapper incident reproduction](labs/maven-wrapper/README.md). For the optional browser test, use a virtual environment and follow the [runbook](docs/runbook.md#browser-check).
 
 The bundled Apache Maven Wrapper template retains its upstream [license](labs/maven-wrapper/vendor/apache-maven-wrapper/LICENSE) and [notice](labs/maven-wrapper/vendor/apache-maven-wrapper/NOTICE).
+
+## Optional monitoring
+
+After deploying with Compose, run `bash scripts/observe.sh` for [Grafana](http://127.0.0.1:3000/) and [Prometheus alerts](http://127.0.0.1:9090/alerts). Local anonymous viewing only. See the [standby drill](README.es.md). Run `bash scripts/observe.sh stop` before shutting down the lab.

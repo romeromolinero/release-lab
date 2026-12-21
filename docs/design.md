@@ -32,7 +32,7 @@ Rollback rechecks the previous target. A successful rollback advances the revisi
 | `GET /api/access` | Reader | Whether the supplied bearer token is valid |
 | `GET /live` | Reader | Active worker's identity or 503 if unavailable |
 | `GET /healthz` | Reader | Gateway process liveness, independent of the worker |
-| `GET /metrics` | Reader | Revision gauge, live request and failure counters, unauthorized write counter in Prometheus text format |
+| `GET /metrics` | Reader | Revision, active route, readiness probes, live requests, failures, backend duration histogram, unauthorized writes and blocked changes by action |
 | `POST /api/promote/{slot}` | Operator | Validate a fixed candidate and change the route |
 | `POST /api/rollback` | Operator | Switch back if the previous instance still passes both checks |
 

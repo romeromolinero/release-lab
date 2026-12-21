@@ -83,6 +83,8 @@ jobs:
           name: traffic-evidence
           path: traffic.json
           retention-days: 7
+      - name: Verify the Grafana dashboard and Prometheus data source
+        run: bash scripts/observe.sh
       - name: Discard this runner's temporary environment
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: docker compose -f compose.yaml -f compose.observe.yaml down --volumes --remove-orphans

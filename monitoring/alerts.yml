@@ -1,0 +1,25 @@
+groups:
+  - name: release-lab
+    rules:
+      - alert: GatewayScrapeFailed
+        expr: up{job="release-lab"} == 0
+        for: 15s
+        labels: {severity: warning}
+        annotations:
+          summary: "Prometheus no puede leer las métricas del gateway."
+      - alert: ActiveUnavailable
+        expr: |
+          (release_lab_slot_ready{job="release-lab"} == 0)
+          and on (job, instance, slot) (release_lab_active == 1)
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "El destino activo {{ $labels.slot }} no está listo. Comprueba /live."
+      - alert: StandbyUnavailable
+        expr: |
+          (release_lab_slot_ready{job="release-lab",slot=~"blue|green"} == 0)
+          and on (job, instance, slot) (release_lab_active == 0)
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: "Se ha perdido la alternativa {{ $labels.slot }}. Comprueba la versión activa antes de cambiar."

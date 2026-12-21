@@ -66,3 +66,15 @@ bash labs/maven-wrapper/reproduce.sh
 La primera orden compila Java y prueba el comportamiento HTTP, la recuperación y las políticas de los contenedores. La segunda reproduce, sin Internet, un [fallo independiente de Maven Wrapper](labs/maven-wrapper/README.es.md). La prueba opcional del navegador está en la [guía de operación](docs/runbook.md#browser-check).
 
 La plantilla de Apache incluida en el experimento mantiene su [licencia](labs/maven-wrapper/vendor/apache-maven-wrapper/LICENSE) y [aviso](labs/maven-wrapper/vendor/apache-maven-wrapper/NOTICE) originales.
+
+## ¿Puedo volver a la versión anterior?
+
+Tras el despliegue en Compose, ejecuta `bash scripts/observe.sh`. Abre [Grafana](http://127.0.0.1:3000/) y las [alertas locales](http://127.0.0.1:9090/alerts). Solo para una máquina de confianza. Grafana permite lectura anónima. Los puertos se enlazan a la interfaz local. Las dos imágenes auxiliares quedan fuera del escaneo de la imagen Java.
+
+1. Ejecuta `python3 scripts/traffic.py --compose`. Comprueba qué destino quedó activo y cuál figura en **Revertir**.
+2. Detén solo el destino anterior como en el [ejercicio 2](docs/runbook.md#ejercicio-2--el-destino-de-la-reversión-está-caído). Espera unos 25 segundos. Busca **StandbyUnavailable** en Prometheus.
+3. Intenta revertir. Comprueba que aumenta el contador de reversiones bloqueadas y que la revisión y los errores de /live se mantienen. Recupera el contenedor incluso si falla la prueba. Comprueba que vuelve a estar listo y que la alerta desaparece.
+
+Se toma una muestra cada cinco segundos. Un cambio corto puede quedar entre muestras. La latencia mide el viaje del gateway al destino y vuelta. El p95 es una estimación del último minuto. Preview falla a propósito. Las alertas se evalúan localmente, sin enviar avisos externos.
+
+Ejecuta `bash scripts/observe.sh stop` antes de retirar el laboratorio. Conserva los volúmenes y elimina solo los dos contenedores de monitorización.
