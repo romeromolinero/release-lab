@@ -8,6 +8,16 @@ En los despliegues de servicios Java hay una pregunta que me interesa especialme
 
 En este laboratorio puedes probarlo. Pasa el tráfico a Green y vuelve a Blue. Detén Green e intenta revertir. El gateway comprueba Green antes de cambiar la ruta. Si falla la comprobación, Blue sigue respondiendo. Puedes verlo en el panel o seguir las peticiones a `/live` desde otra terminal. [Reproducir el fallo paso a paso](docs/incident.md).
 
+### Cambio de versión bajo carga
+
+![Rendimiento de Blue y Green en la vista clara](docs/load-es.png)
+
+En [este ensayo de 40 segundos](https://github.com/romeromolinero/release-lab/actions/runs/50849263506) k6 registró 942 respuestas válidas. Las barras muestran qué destino respondió más veces cada segundo. El p95 fue de 2,06 ms y el p99 de 41,69 ms. El resultado corresponde a un único runner y no predice la capacidad de producción.
+
+Tras desplegar con Compose, ejecuta `python3 scripts/performance.py --compose` sin otros operadores. Cambiará la ruta y volverá al destino inicial. Abre [Rendimiento](http://127.0.0.1:8080/?lang=es#load) para consultar el resultado.
+
+[Guía del ensayo](docs/performance.md) · [Informe JSON](docs/performance.json) · [Tema oscuro](docs/load-en.png)
+
 ### Una incidencia, dos vistas
 
 [Panel en español](docs/route.png) · [Panel en inglés](docs/route-en.png) · [Prueba del navegador](docs/dashboard.png) · [Ejecución en CI](https://github.com/romeromolinero/release-lab/actions/runs/50842814941)

@@ -8,6 +8,16 @@
 
 Switch traffic to Green and back to Blue. Stop Green and try to roll back. The Java 21 gateway checks Green before changing the route. If that check fails, Blue keeps serving requests. Watch the dashboard or follow `/live` in a second terminal. [Try the failure drill](docs/incident.md).
 
+### Switching routes under load
+
+![Blue and Green response times in the dark performance view](docs/load-en.png)
+
+In [one 40-second rehearsal](https://github.com/romeromolinero/release-lab/actions/runs/50849263506), k6 recorded 942 valid responses. Each bar shows the dominant route for one second. The p95 was 2.06 ms, while the p99 reached 41.69 ms. This single-runner result does not predict production capacity.
+
+After deploying with Compose on Linux, run `python3 scripts/performance.py --compose` as the only operator. It switches routes and rolls back. Open [Performance](http://127.0.0.1:8080/?lang=en&theme=dark#load) to inspect your run.
+
+[Load script](scripts/load.js) · [JSON report](docs/performance.json) · [Light theme](docs/load-es.png) · [Methodology in Spanish](docs/performance.md)
+
 ### One incident, two views
 
 [English interface](docs/route-en.png) · [Spanish interface](docs/route.png) · [Browser test](docs/dashboard-en.png) · [CI evidence](https://github.com/romeromolinero/release-lab/actions/runs/50842814941)
