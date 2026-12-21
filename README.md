@@ -2,7 +2,7 @@
 
 [**Álvaro Romero Molinero**](https://github.com/romeromolinero) · [![Release checks](https://github.com/romeromolinero/release-lab/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/romeromolinero/release-lab/actions/workflows/checks.yml)
 
-[Español](README.es.md) · [Architecture & failure modes](docs/design.md) · [Security boundaries](SECURITY.md) · [Mobile view](docs/mobile.png) · [Workflow](.github/workflows/checks.yml)
+[Español](README.es.md) · [Architecture & failure modes](docs/design.md) · [Security boundaries](SECURITY.md) · [Mobile view](docs/mobile-en.png) · [Workflow](.github/workflows/checks.yml)
 
 **What if the version you're rolling back to is also unhealthy?** That's the case I wanted to test here after working on Java services and deployment pipelines.
 
@@ -10,7 +10,9 @@ Switch traffic to Green and back to Blue. Stop Green and try to roll back. The J
 
 ### One incident, two views
 
-![Release Lab showing the rejected rollback to Green and the unchanged Blue route](docs/route.png)
+[English interface](docs/route-en.png) · [Spanish interface](docs/route.png) · [Browser test](docs/dashboard-en.png) · [CI evidence](https://github.com/romeromolinero/release-lab/actions/runs/50842814941)
+
+![Release Lab showing the rejected rollback to Green and the unchanged Blue route](docs/route-en.png)
 
 **What happened?** Blue is serving traffic at revision 2. A rollback to Green failed its readiness check. Green has recovered by the time the browser takes this screenshot. The rejected attempt remains in the activity feed.
 

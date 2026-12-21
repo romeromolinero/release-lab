@@ -10,6 +10,8 @@ En este laboratorio puedes probarlo. Pasa el tráfico a Green y vuelve a Blue. D
 
 ### Una incidencia, dos vistas
 
+[Panel en español](docs/route.png) · [Panel en inglés](docs/route-en.png) · [Prueba del navegador](docs/dashboard.png) · [Ejecución en CI](https://github.com/romeromolinero/release-lab/actions/runs/50842814941)
+
 ![Blue sigue activo en la revisión 2 tras bloquear la reversión a Green](docs/route.png)
 
 **¿Por qué aparece Green disponible si la reversión falló?** El navegador toma la captura después de recuperar Green. El historial conserva el rechazo y Blue sigue activo en la revisión 2.

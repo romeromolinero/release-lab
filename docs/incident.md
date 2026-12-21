@@ -2,13 +2,15 @@
 
 [Inicio](../README.es.md) · [HTTP y persistencia](design.md) · [Operación](runbook.md) · [Seguridad](../SECURITY.md)
 
-[Ver la ejecución que generó estas dos capturas](https://github.com/romeromolinero/release-lab/actions/runs/50832248647) · 21 de diciembre de 2026 · UTC
+[Ver la ejecución que generó estas dos capturas](https://github.com/romeromolinero/release-lab/actions/runs/50842814941) · 21 de diciembre de 2026 · UTC
 
 La versión anterior sigue configurada como destino de reversión. ¿Sigue siendo una opción segura? Esta prueba separa tres preguntas. ¿Qué versión recibe tráfico? ¿Qué destinos están disponibles? ¿Por qué se rechazó el cambio?
 
 ## 1. Leer la ruta
 
 ![Panel de Release Lab tras recuperar Green](route.png)
+
+El gateway se reinicia antes de este ensayo. Por eso se conserva el historial, pero el contador de bloqueos solo recoge la reversión posterior al reinicio. El generador sigue enviando tráfico mientras se toman las capturas en ambos idiomas.
 
 Lee **Actividad reciente** de abajo arriba. Tras una promoción a Green y una vuelta a Blue, la revisión es 2. Un nuevo intento de volver a Green queda bloqueado. La revisión sigue en 2. La captura se toma después de recuperar Green, por eso aparece disponible aunque el historial conserve el rechazo.
 
