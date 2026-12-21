@@ -40,7 +40,7 @@ On Linux or WSL2, open the repository root. Choose **one** option.
 | Containers | Docker Engine, Compose v2 with `--wait`, Bash, Python 3.11+, curl | `bash scripts/deploy.sh` | `docker compose exec -T gateway cat /data/operator.token` |
 | JVMs | JDK 21, Python 3.11+ | `python3 scripts/local.py` | `cat .lab/operator.token` in another terminal |
 
-Open [127.0.0.1:8080](http://127.0.0.1:8080). The dashboard is in Spanish. Leave the token out of screenshots and command history. The local process option uses ports 8080–8083. Compose publishes only port 8080 on loopback.
+Open [127.0.0.1:8080](http://127.0.0.1:8080). Choose [English](http://127.0.0.1:8080/?lang=en) or [Spanish](http://127.0.0.1:8080/?lang=es). Switching languages reloads the page and clears operator access. Leave the token out of screenshots and command history. The local process option uses ports 8080–8083. Compose publishes only port 8080 on loopback.
 
 1. Open **GET /live**. A fresh environment responds with `{"slot":"blue","version":"1.0.0"}`.
 2. Select **Promover** on Green. Paste the token and confirm. Refresh `/live` to verify the response comes from Green.
@@ -80,3 +80,5 @@ The bundled Apache Maven Wrapper template retains its upstream [license](labs/ma
 ## Optional monitoring
 
 After deploying with Compose, run `bash scripts/observe.sh` for [Grafana](http://127.0.0.1:3000/) and [Prometheus alerts](http://127.0.0.1:9090/alerts). Local anonymous viewing only. See the [standby drill](README.es.md). Run `bash scripts/observe.sh stop` before shutting down the lab.
+
+The interface serves [Manrope](web/OFL.txt) locally under the SIL Open Font License. Counters and mean backend latency cover the gateway process lifetime. The latency is blank until the first request.

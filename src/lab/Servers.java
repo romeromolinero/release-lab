@@ -16,15 +16,18 @@ final class Servers {
     }
 
     static void send(HttpExchange exchange, int status, String mime, String content) throws IOException {
+        sendBytes(exchange, status, mime + "; charset=utf-8", content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void sendBytes(HttpExchange exchange, int status, String mime, byte[] body) throws IOException {
         var headers = exchange.getResponseHeaders();
-        headers.set("Content-Type", mime + "; charset=utf-8");
+        headers.set("Content-Type", mime);
         headers.set("Cache-Control", "no-store");
         headers.set("X-Content-Type-Options", "nosniff");
         headers.set("X-Frame-Options", "DENY");
         headers.set("Referrer-Policy", "no-referrer");
-        headers.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "
+        headers.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; font-src 'self'; style-src 'self'; "
                 + "img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-        byte[] body = content.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(status, body.length);
         exchange.getResponseBody().write(body);
     }

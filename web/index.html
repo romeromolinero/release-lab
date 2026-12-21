@@ -17,6 +17,7 @@
       </svg>Release Lab
     </a>
     <nav><a href="#overview" class="selected">Despliegues</a><a href="#history">Actividad</a><a href="/metrics" target="_blank" rel="noopener">Métricas <span aria-hidden="true">→</span></a></nav>
+    <div class="langs"><a href="?lang=es" lang="es" aria-label="Español">ES</a><a href="?lang=en" lang="en" aria-label="English">EN</a></div>
     <button id="access" class="outline">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0110 0v3"/></svg>
       <span id="accessText">Acceso de operador</span>
@@ -43,6 +44,13 @@
       </div>
       <div class="revert"><button id="rollback" disabled>↶&nbsp; Revertir</button><span id="previous">Sin versión anterior</span></div>
     </section>
+    <section class="stats" aria-label="Gateway">
+      <div><span>Peticiones</span><strong id="requests">—</strong><small>GET /live</small></div>
+      <div><span>Errores</span><strong id="failures">—</strong><small>HTTP 503 · /live</small></div>
+      <div><span>Latencia media</span><strong id="mean">—</strong><small>Gateway → backend</small></div>
+      <div><span>Cambios bloqueados</span><strong id="blocks">—</strong><small id="detail">—</small></div>
+    </section>
+    <div class="caption">Desde el arranque del gateway</div>
     <p id="result" role="status" hidden></p>
     <section class="card">
       <div class="cardhead"><h2>Versiones</h2><span id="summary"></span></div>

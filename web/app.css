@@ -157,3 +157,28 @@ li time{margin-left:16px}
   li i{margin-right:9px}
   li time{margin-left:auto}
 }
+
+@font-face{font-family:Manrope;src:url('/Manrope.ttf') format('truetype');font-weight:200 800;font-display:swap}
+body{font-family:Manrope,system-ui,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+h1,.brand{font-weight:800;letter-spacing:-.045em}
+h2{font-weight:760;letter-spacing:-.03em}
+.langs{display:flex;padding:3px;margin:0 16px 0 auto;background:#edf2f6;border-radius:10px}
+.langs a{font-size:12px;padding:5px 10px;color:#51657a;font-weight:750;border-radius:7px}
+.langs [aria-current]{background:white;color:#006f60;box-shadow:0 1px 4px #172f4520}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.stats div{background:white;border:1px solid var(--border);border-radius:14px;padding:17px 20px;min-width:0}
+.stats span,.stats small,.caption{font-size:12px;color:var(--secondary)}
+.stats span{font-weight:750;font-size:13px}
+.stats span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:8px;background:#3681dc}
+.stats div:nth-child(2) span:before{background:#d26755}
+.stats div:nth-child(3) span:before{background:#00a88e}
+.stats div:last-child span:before{background:#9061c4}
+.stats strong{display:block;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.caption{text-align:right;margin:6px 3px -8px}
+@media(max-width:930px){nav{display:none}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:550px){
+ .langs{margin-right:6px}.langs a{padding:5px 7px}
+ #accessText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #access svg{margin:0}.stats{gap:8px}.stats div{padding:11px}
+ .stats span,.stats small,.caption{font-size:11px}.stats span:before{display:none}
+}

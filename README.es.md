@@ -40,7 +40,7 @@ Abre una terminal en la raíz del proyecto en Linux o WSL2. Elige un modo.
 | Contenedores | Docker, Compose v2 con `--wait`, Bash, Python 3.11+ y curl | `bash scripts/deploy.sh` | `docker compose exec -T gateway cat /data/operator.token` |
 | Procesos | JDK 21 y Python 3.11+ | `python3 scripts/local.py` | `cat .lab/operator.token` en otra terminal |
 
-Abre [127.0.0.1:8080](http://127.0.0.1:8080). Mantén el token fuera de capturas y mensajes. El modo local usa los puertos 8080 a 8083. Con Compose solo se publica el 8080 en la interfaz local.
+Abre [127.0.0.1:8080](http://127.0.0.1:8080). Elige [español](http://127.0.0.1:8080/?lang=es) o [inglés](http://127.0.0.1:8080/?lang=en). Cambiar de idioma recarga la página y cierra la sesión de operador. Mantén el token fuera de capturas y mensajes. El modo local usa los puertos 8080 a 8083. Con Compose solo se publica el 8080 en la interfaz local.
 
 1. Pulsa **GET /live**. En el primer arranque verás `{"slot":"blue","version":"1.0.0"}`.
 2. Pulsa **Promover** en Green, introduce el token y confirma. Recarga `/live` y comprueba la respuesta de Green.
@@ -88,3 +88,5 @@ Tras el despliegue en Compose, ejecuta `bash scripts/observe.sh`. Abre [Grafana]
 Se toma una muestra cada cinco segundos. Un cambio corto puede quedar entre muestras. La latencia mide el viaje del gateway al destino y vuelta. El p95 es una estimación del último minuto. Preview falla a propósito. Las alertas se evalúan localmente, sin enviar avisos externos.
 
 Ejecuta `bash scripts/observe.sh stop` antes de retirar el laboratorio. Conserva los volúmenes y elimina solo los cuatro contenedores de monitorización.
+
+La interfaz sirve [Manrope](web/OFL.txt) desde el propio gateway bajo licencia SIL Open Font License. Los contadores y la latencia media del destino abarcan el tiempo desde el arranque del gateway. Sin peticiones, la latencia aparece como un guion.

@@ -34,6 +34,26 @@ def check(page, url, token):
     expect(page.locator("#events li")).to_have_count(4)
     assert not page.input_value("#secret")
     assert token not in page.content()
+    page.locator('[lang="en"]').click()
+    expect(page.locator("h1")).to_have_text("Deployments")
+    expect(page.locator("#events li").first).to_contain_text("Rollback")
+    expect(page.locator("#blocks")).to_have_text("1")
+    page.click("#rollback")
+    expect(page.locator("#dialogTitle")).to_have_text("Roll back to Green")
+    page.click("#cancel")
+    page.reload()
+    expect(page.locator("#accessText")).to_have_text("Operator access")
+    assert page.evaluate("document.fonts.load('600 16px Manrope').then(f => f.length > 0)")
+    for width in [320, 390, 768, 1024, 1360]:
+        page.set_viewport_size({"width":width, "height":920})
+        assert page.evaluate("document.body.scrollWidth <= innerWidth"), width
+        if "--screenshots" in sys.argv and width in [390, 1360]:
+            name = "mobile-en" if width == 390 else "dashboard-en"
+            page.screenshot(path=ROOT / "docs" / (name + ".png"), full_page=True)
+    page.locator('[lang="es"]').click()
+    expect(page.locator("h1")).to_have_text("Despliegues")
+    expect(page.locator("#blocks")).to_have_text("1")
+    page.evaluate("document.fonts.ready")
     for width in [320, 390, 768, 1024, 1360]:
         page.set_viewport_size({"width":width, "height":920})
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), width

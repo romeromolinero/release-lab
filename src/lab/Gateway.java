@@ -113,6 +113,8 @@ public final class Gateway {
             switch (path) {
                 case "/" -> Servers.send(x, 200, "text/html", Files.readString(Path.of("web/index.html")));
                 case "/app.js" -> Servers.send(x, 200, "text/javascript", Files.readString(Path.of("web/app.js")));
+                case "/Manrope.ttf" -> Servers.sendBytes(x, 200, "font/ttf", Files.readAllBytes(Path.of("web/Manrope.ttf")));
+                case "/OFL.txt" -> Servers.send(x, 200, "text/plain", Files.readString(Path.of("web/OFL.txt")));
                 case "/app.css" -> Servers.send(x, 200, "text/css", Files.readString(Path.of("web/app.css")));
                 case "/api/state" -> state(x);
                 case "/api/access" -> Servers.json(x, 200, "{\"operator\":" + authorized(x) + "}");

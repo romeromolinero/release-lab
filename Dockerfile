@@ -11,7 +11,7 @@ RUN apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update \
 WORKDIR /app
 RUN mkdir /audit && touch /audit/.init && chown -R 10001:10001 /audit && mkdir /data && touch /data/.init && chown -R 10001:10001 /data && chmod 700 /data
 COPY --from=compiler /workspace/classes/ classes/
-COPY web/index.html web/app.css web/app.js web/
+COPY web/index.html web/app.css web/app.js web/Manrope.ttf web/OFL.txt web/
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=5 \
