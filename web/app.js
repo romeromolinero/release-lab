@@ -139,8 +139,10 @@ async function refresh() {
     if (!response.ok) throw new Error();
     const snapshot = await response.json();
     if (ticket !== latest) return;
+    const changed = !model || model.events[0].at !== snapshot.events[0].at || model.slots.some((s,i)=>s.ready!==snapshot.slots[i].ready);
     model = snapshot;
     connected = true;
+    if ((changed && view!=="load") || view==="timeline" && !workspace.contains(document.activeElement)) renderView();
     $('sync').textContent = t('Actualizado ', 'Updated ') + time.format(new Date());
     $('refresh').classList.remove('offline');
     draw();
@@ -242,6 +244,8 @@ async function stats() {
       if (!Number.isFinite(n)) throw new Error();
       return n;
     }
+    deniedWrites = metric("unauthorized_writes_total");
+    if (view === "security") renderView();
     const count = metric('live_requests_total');
     const promote = metric('blocked_changes_total{action="promote"}');
     const rollback = metric('blocked_changes_total{action="rollback"}');
@@ -258,3 +262,208 @@ async function stats() {
 
 refresh();
 setInterval(() => { if (!document.hidden && !busy) refresh(); }, 5000);
+
+// Hash navigation preserves in-memory operator access. Language changes reload the page.
+const views = new Map([
+  ['summary-view',t('Resumen','Overview')], ['deploy',t('Despliegues','Deployments')],
+  ['load',t('Rendimiento','Performance')], ['network',t('Infraestructura','Infrastructure')],
+  ['timeline',t('Incidencias','Incidents')], ['security',t('Seguridad','Security')]
+]);
+let view, report, historyMinutes = 0, metric = 'count', period = 0, blockedOnly = true;
+const fmt = value => value.toLocaleString(locale,{maximumFractionDigits:2});
+const root = document.documentElement;
+const workspace = $('workspace');
+const shortcut = document.querySelector('.shortcut');
+shortcut.textContent = views.get('summary-view');
+$('menu').ariaLabel = t('Navegación','Navigation');
+function drawer(open) {
+  $('drawer').hidden = !open;
+  $('menu').setAttribute('aria-expanded', String(open));
+}
+$('menu').onclick = () => drawer($('drawer').hidden);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+for (const [hash,label] of views) {
+  const link = document.createElement('a');
+  link.href = '#' + hash;
+  link.textContent = label;
+  link.onclick = () => drawer(false);
+  $('drawer').append(link);
+}
+function theme(dark) {
+  root.classList.toggle('dark',dark);
+  $('theme').textContent = dark ? '☀' : '☾';
+  $('theme').ariaLabel = dark ? t('Modo claro','Light mode') : t('Modo oscuro','Dark mode');
+  const url = new URL(location.href);
+  if (dark) url.searchParams.set('theme','dark');
+  else url.searchParams.delete('theme');
+  history.replaceState(null,'',url);
+  for (const link of document.querySelectorAll('.langs a')) {
+    url.searchParams.set('lang',link.lang);
+    link.href = url.href;
+  }
+}
+$('theme').onclick = () => theme(!root.classList.contains('dark'));
+function node(parent,tag,text,cls) {
+  const child = document.createElement(tag);
+  if (cls) child.className = cls;
+  if (text !== undefined) child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function card(label) {
+  const box = node(workspace,'section',undefined,'card panel');
+  node(box,'h2',label);
+  return box;
+}
+function tiles(parent,items) {
+  const grid = node(parent,'div',undefined,'stats');
+  for (const [name,value,caption] of items) {
+    const tile = node(grid,'div');
+    node(tile,'span',name);
+    node(tile,'strong',value);
+    node(tile,'small',caption);
+  }
+}
+function controls(parent,options,current,select) {
+  const group = node(parent,'div',undefined,'choices');
+  for (const [id,label] of options) {
+    const button = node(group,'button',label,'outline');
+    button.setAttribute('aria-pressed',String(current === id));
+    button.onclick = () => { select(id); renderView(); };
+  }
+}
+function topology() {
+  const panel = card(t('Ruta de las peticiones','Request path'));
+  const diagram = node(panel,'div',undefined,'topology');
+  node(diagram,'strong','GET /live → Gateway');
+  const targets = node(diagram,'div');
+  for (const slot of model.slots) {
+    const active = model.active === slot.name;
+    const branch = node(targets,'div',undefined,active ? 'selected-target' : '');
+    node(branch,'strong',title(slot.name)+' · v'+slot.version);
+    node(branch,'small',(active ? t('En uso','Active') : t('Sin tráfico','Idle'))+' · '+
+      (slot.ready ? t('Lista','Ready') : t('No lista','Not ready')));
+  }
+  node(panel,'p',t('Última sonda del gateway. Preview falla a propósito.','Latest gateway probe. Preview fails by design.'));
+}
+function timeline() {
+  const panel = card(t('Historial de rutas','Route history'));
+  controls(panel,[[0,t('Últimos 50','Latest 50')],[5,'5 min'],[30,'30 min'],[60,'1 h']],historyMinutes,v=>historyMinutes=v);
+  controls(panel,[[true,t('Bloqueos','Blocked')],[false,t('Todos','All events')]],blockedOnly,v=>blockedOnly=v);
+  const items = model.events.filter(e=>(!blockedOnly || e.action==='BLOCKED') &&
+    (!historyMinutes || Date.now()-Date.parse(e.at)<=historyMinutes*60000));
+  if (!items.length) node(panel,'p',t('Sin eventos para este filtro.','No matching events.'));
+  for (const item of items) {
+    const row = node(panel,'div',undefined,'decision');
+    node(row,'time',new Date(item.at).toLocaleString(locale));
+    node(row,'b',actions[item.action]+' · '+title(item.target));
+    node(row,'code','rev. '+item.revision);
+  }
+  node(panel,'p',t('En Loki, cruza la hora y el destino para consultar la causa.','Match time and target in Loki to check the cause.'));
+  node(panel,'code','{service_name="release-lab"} | json | reason="readiness_failed"');
+}
+function chart(panel) {
+  const labels = [['count',t('Peticiones/s','Requests/s')],['p95','p95 · ms'],['vus','VUs'],['errors',t('Errores','Errors')]];
+  controls(panel,labels,metric,v=>metric=v);
+  controls(panel,[[0,t('Prueba completa','Full run')],[20,'20 s'],[10,'10 s']],period,v=>period=v);
+  const rows = report.series.filter(p=>!period || p.second>report.series.at(-1).second-period);
+  const max = Math.max(1,...rows.map(p=>p[metric]));
+  const plot = node(panel,'div',undefined,'plot');
+  const detail = node(panel,'output');
+  const describe = p=>'+'+p.second+' s    ·    '+p.count+' req    ·    '+p.vus+' VUs    ·    p95 '+fmt(p.p95)+' ms    ·    Blue '+p.blue+'    /    Green '+p.green+'    ·    '+p.errors+' '+t('errores','errors');
+  for (const point of rows) {
+    const bar = node(plot,'button');
+    bar.ariaLabel = describe(point);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 10 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    const rect = document.createElementNS(svg.namespaceURI,'rect');
+    const height = 98*point[metric]/max;
+    rect.setAttribute('width','10');
+    rect.setAttribute('height',height);
+    rect.setAttribute('y',100-height);
+    rect.setAttribute('rx','1');
+    rect.setAttribute('fill',point.errors ? '#ea8152' : point.green>point.blue ? '#0db59d' : '#528af1');
+    svg.append(rect);
+    bar.append(svg);
+    bar.onfocus = bar.onmouseenter = bar.onclick = () => { detail.textContent=describe(point); };
+  }
+  detail.textContent = describe(rows[Math.floor(rows.length/2)]);
+  node(panel,'p',t('Escala de 0 a ','Scale from 0 to ')+fmt(max)+' · '+new Map(labels).get(metric)+
+    t(' · Una barra por segundo. Color del destino mayoritario. Naranja indica errores.',' · One bar per second. Colour shows the leading route. Orange indicates errors.'));
+}
+function performanceView() {
+  if (!report) {
+    const panel = card(t('Primera prueba de carga','First load test'));
+    node(panel,'p',t('Ejecuta en WSL con Docker Compose. La prueba cambia la ruta dos veces.','Run in WSL with Docker Compose. The test switches the route twice.'));
+    node(panel,'code','python3 scripts/performance.py --compose');
+    return;
+  }
+  const panel = card(t('Última prueba','Latest run')+' · k6');
+  const badge = node(panel,'strong',report.passed ? t('Umbrales superados','Thresholds passed') : t('Revisar umbrales','Check thresholds'), 'pill');
+  badge.classList.toggle('failed',!report.passed);
+  node(panel,'p',new Date(report.start).toLocaleString(locale)+' · p95 < 250 ms · '+t('0 errores permitidos','0 errors allowed'));
+  tiles(panel,[[t('Peticiones','Requests'),fmt(report.count),'GET /live'],
+    [t('Máximo de VUs','Peak VUs'),Math.max(...report.series.map(x=>x.vus)),t('Observados en 1 s','Observed in 1 s')],
+    ['p95',fmt(report.p95)+' ms',t('Cliente k6','k6 client')],
+    [t('Errores','Errors'),fmt(100*report.errors/report.count)+'%',report.errors+' / '+report.count]]);
+  chart(panel);
+  const compare = card(t('Latencias por versión','Latency by release'));
+  const table = node(compare,'table');
+  const head = node(table,'tr');
+  for (const name of [t('Ruta','Route'),'Req','p50','p90','p95','p99']) node(head,'th',name);
+  for (const [name,data] of Object.entries({...report.slots,total:report})) {
+    const row = node(table,'tr');
+    for (const value of [title(name),data.count,data.p50,data.p90,data.p95,data.p99]) node(row,'td',fmt(value));
+  }
+  node(compare,'p',t('Milisegundos · Solo respuestas válidas en las filas por destino.','Milliseconds · Per-route rows include valid responses only.'));
+  const download = node(compare,'a',t('Descargar informe JSON ↓','Download JSON report ↓'),'download');
+  download.href = '/api/performance';
+  download.download = 'release-lab-k6.json';
+}
+function renderView() {
+  workspace.replaceChildren();
+  if (view==='load' || view==='summary-view') performanceView();
+  if (!model) return;
+  if (view==='network' || view==='summary-view') topology();
+  if (view==='timeline') timeline();
+  if (view==='security') {
+    const p = card(t('Control de acceso','Access control'));
+    node(p,'p',key ? t('Sesión de operador','Operator session') : t('Solo lectura','Read only'));
+    node(p,'strong',t('Escrituras rechazadas sin autorización','Unauthorized writes rejected'));
+    node(p,'output',String(deniedWrites ?? '—'));
+    node(p,'p',t('Desde el arranque. Incluye las pruebas sin token.','Since startup. Includes token-free tests.'));
+    node(p,'a',t('Revisar resultados de CI ↗','Review CI results ↗'),'download').href='https://github.com/romeromolinero/release-lab/actions';
+  }
+}
+let deniedWrites;
+function navigate() {
+  const hash = location.hash.slice(1);
+  view = views.has(hash) ? hash : 'deploy';
+  document.querySelector('h1').textContent = views.get(view);
+  document.title = 'Release Lab · '+views.get(view);
+  for (const id of ['releases','history','result']) $(id).hidden = view!=='deploy' || (id==='result' && !$(id).textContent);
+  document.querySelector('.hero').hidden = !['deploy','network'].includes(view);
+  for (const el of document.querySelectorAll('main > .stats,.caption')) el.hidden = !['deploy','summary-view'].includes(view);
+  workspace.hidden = view==='deploy';
+  for (const a of $('drawer').children) a.classList.toggle('current',a.hash==='#'+view);
+  theme(root.classList.contains('dark'));
+  renderView();
+  window.scrollTo(0,0);
+}
+theme(new URLSearchParams(location.search).get('theme')==='dark');
+window.addEventListener('hashchange',navigate);
+navigate();
+async function loadReport() {
+  try {
+    const response = await request('/api/performance');
+    if (!response.ok) return;
+    const next = await response.json();
+    if (next?.start !== report?.start) {
+      report = next;
+      if (['summary-view','load'].includes(view)) renderView();
+    }
+  } catch { /* Keep the last dated report available while offline. */ }
+}
+loadReport();
+setInterval(()=>{ if (!document.hidden) loadReport(); },10000);

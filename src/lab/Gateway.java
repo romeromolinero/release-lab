@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 public final class Gateway {
     private final Ledger ledger;
+    private final Path performance;
     private final byte[] authorization;
     private final Metrics metrics = new Metrics();
 
@@ -34,6 +35,7 @@ public final class Gateway {
         if (!secret.matches("[a-f0-9]{64}")) throw new IOException("Invalid operator token file");
         authorization = ("Bearer " + secret).getBytes(StandardCharsets.UTF_8);
         ledger = new Ledger(dir);
+        performance = dir.resolve("performance.json");
     }
 
     private boolean authorized(HttpExchange x) {
@@ -116,6 +118,7 @@ public final class Gateway {
                 case "/Manrope.ttf" -> Servers.sendBytes(x, 200, "font/ttf", Files.readAllBytes(Path.of("web/Manrope.ttf")));
                 case "/OFL.txt" -> Servers.send(x, 200, "text/plain", Files.readString(Path.of("web/OFL.txt")));
                 case "/app.css" -> Servers.send(x, 200, "text/css", Files.readString(Path.of("web/app.css")));
+                case "/api/performance" -> Servers.json(x, 200, Files.exists(performance) ? Files.readString(performance) : "null");
                 case "/api/state" -> state(x);
                 case "/api/access" -> Servers.json(x, 200, "{\"operator\":" + authorized(x) + "}");
                 case "/live" -> live(x);

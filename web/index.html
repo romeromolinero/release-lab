@@ -9,6 +9,7 @@
 </head>
 <body>
   <header><div class="wrap bar">
+    <button id="menu" class="outline" aria-controls="drawer" aria-expanded="false">☰</button>
     <a class="brand" href="/">
       <svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true">
         <path fill="#142941" d="M1 22l17 9 17-9v5l-17 9-17-9z"/>
@@ -16,18 +17,21 @@
         <path fill="#01b799" d="M1 10l17-9 17 9-17 9z"/>
       </svg>Release Lab
     </a>
-    <nav><a href="#overview" class="selected">Despliegues</a><a href="#history">Actividad</a><a href="/metrics" target="_blank" rel="noopener">Métricas <span aria-hidden="true">→</span></a></nav>
+    <a class="shortcut" href="#summary-view">Overview</a><a class="shortcut" href="/metrics" target="_blank" rel="noopener">Métricas</a>
+    <button id="theme" class="outline">☾</button>
     <div class="langs"><a href="?lang=es" lang="es" aria-label="Español">ES</a><a href="?lang=en" lang="en" aria-label="English">EN</a></div>
     <button id="access" class="outline">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0110 0v3"/></svg>
       <span id="accessText">Acceso de operador</span>
     </button>
   </div></header>
+  <aside id="drawer" hidden></aside>
   <main class="wrap" id="overview">
     <div class="heading">
       <div><p class="eyebrow">ENTORNO LOCAL <span>/</span> BLUE–GREEN</p><h1>Despliegues</h1></div>
       <div id="refresh" class="fresh"><i></i><span id="sync">Conectando…</span></div>
     </div>
+    <section id="workspace" hidden></section>
     <section class="hero" aria-labelledby="traffic">
       <div class="info">
         <h2 id="traffic">Tráfico activo</h2>
@@ -52,7 +56,7 @@
     </section>
     <div class="caption">Desde el arranque del gateway</div>
     <p id="result" role="status" hidden></p>
-    <section class="card">
+    <section class="card" id="releases">
       <div class="cardhead"><h2>Versiones</h2><span id="summary"></span></div>
       <div class="row labels" aria-hidden="true"><span>Destino</span><span>Versión</span><span>Disponibilidad</span><span>Sonda HTTP</span><span>Acción</span></div>
       <div id="rows"></div>
