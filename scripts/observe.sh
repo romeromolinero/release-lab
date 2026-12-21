@@ -13,10 +13,14 @@ case "${1:-start}" in
   *) echo 'Usage: bash scripts/observe.sh [start|stop]' >&2; exit 2 ;;
 esac
 for attempt in {1..60}; do
+  if ! curl -fs --max-time 3 http://127.0.0.1:3000/api/datasources/proxy/uid/lab-loki/loki/api/v1/labels >/dev/null; then
+    sleep 2
+    continue
+  fi
   if curl -fs --max-time 3 http://127.0.0.1:3000/api/dashboards/uid/release-lab-ops >/dev/null &&
      curl -fs --max-time 4 -G http://127.0.0.1:3000/api/datasources/proxy/uid/lab-prom/api/v1/query --data-urlencode 'query=release_lab_active == 1' |
        python3 -c 'import json,sys; sys.exit(len(json.load(sys.stdin)["data"]["result"]) != 1)' 2>/dev/null; then
-    echo 'PASS  Grafana dashboard and active route via Prometheus'
+    echo 'PASS  Grafana dashboard and active route via Prometheus and Loki labels'
     echo 'http://127.0.0.1:3000/   http://127.0.0.1:9090/alerts'
     exit 0
   fi
