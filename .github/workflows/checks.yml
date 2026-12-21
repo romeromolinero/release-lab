@@ -63,7 +63,7 @@ jobs:
           upload-release-assets: 'false'
           upload-artifact-retention: 7
       - name: Block fixable high and critical findings with Grype
-        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: release-lab:local
           severity-cutoff: high
